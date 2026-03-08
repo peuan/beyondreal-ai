@@ -29,8 +29,8 @@ def main():
     print(f"[step 1] Topic: {topic}", flush=True)
 
     try:
-        from langchain_anthropic import ChatAnthropic
         from browser_use import Agent
+        from browser_use.llm import ChatAnthropic
         from browser_use.browser.profile import BrowserProfile
     except ImportError as e:
         print(f"[error] Missing dependency: {e}", flush=True)
@@ -50,11 +50,11 @@ def main():
     print(f"[step 1] Browser profile: {user_data}", flush=True)
 
     llm = ChatAnthropic(
-        model="claude-3-5-sonnet-20241022",
+        model="claude-sonnet-4-5",
         api_key=api_key,
     )
 
-    browser_config = BrowserConfig(
+    browser_profile = BrowserProfile(
         headless=False,
         user_data_dir=user_data,
     )
@@ -77,7 +77,7 @@ def main():
         agent = Agent(
             task=task,
             llm=llm,
-            browser_config=browser_config,
+            browser_profile=browser_profile,
         )
         print("[step 3] Agent started — navigating to GEM URL", flush=True)
         result = await agent.run()
