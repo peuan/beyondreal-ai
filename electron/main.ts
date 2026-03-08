@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import { spawn, ChildProcess } from 'child_process'
 import path from 'path'
 import fs from 'fs'
+import http from 'http'
 import type { AppConfig } from '../src/lib/types'
 
 const isDev = !app.isPackaged
@@ -108,6 +109,27 @@ ipcMain.handle('agent:stop', () => {
   }
 })
 
+// ── Dev server readiness check ───────────────────────────────────────────────
+
+function waitForDevServer(url: string, timeout = 30000): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const start = Date.now()
+    function check() {
+      http.get(url, (res) => {
+        res.resume()
+        resolve()
+      }).on('error', () => {
+        if (Date.now() - start >= timeout) {
+          reject(new Error(`Dev server at ${url} did not start within ${timeout}ms`))
+        } else {
+          setTimeout(check, 300)
+        }
+      })
+    }
+    check()
+  })
+}
+
 // ── Window creation ─────────────────────────────────────────────────────────
 
 function createWindow() {
@@ -123,13 +145,6 @@ function createWindow() {
     },
   })
 
-  if (isDev) {
-    mainWindow.loadURL('http://localhost:3000')
-    mainWindow.webContents.openDevTools()
-  } else {
-    mainWindow.loadFile(path.join(__dirname, '../out/index.html'))
-  }
-
   mainWindow.on('closed', () => {
     if (agentProcess) {
       agentProcess.kill()
@@ -139,8 +154,17 @@ function createWindow() {
   })
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   createWindow()
+
+  if (isDev) {
+    await waitForDevServer('http://localhost:3000')
+    mainWindow?.loadURL('http://localhost:3000')
+    mainWindow?.webContents.openDevTools()
+  } else {
+    mainWindow?.loadFile(path.join(__dirname, '../out/index.html'))
+  }
+
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })

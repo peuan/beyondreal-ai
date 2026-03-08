@@ -94,7 +94,7 @@ export function LeftPanel({
           >
             <span className="flex-1 truncate text-sm">{preset.name}</span>
             <Tooltip>
-              <TooltipTrigger asChild>
+              <TooltipTrigger>
                 <Button
                   variant="ghost"
                   size="icon-xs"
