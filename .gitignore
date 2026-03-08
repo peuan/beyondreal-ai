@@ -24,6 +24,9 @@
 /dist-electron/
 /release/
 
+# python / uv
+.venv/
+
 # misc
 .DS_Store
 *.pem

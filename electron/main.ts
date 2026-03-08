@@ -3,7 +3,14 @@ import { spawn, ChildProcess } from 'child_process'
 import path from 'path'
 import fs from 'fs'
 import http from 'http'
+import { config as loadEnv } from 'dotenv'
 import type { AppConfig } from '../src/lib/types'
+
+// Load .env from project root (dev) or resources (packaged)
+const envPath = app.isPackaged
+  ? path.join(process.resourcesPath, '.env')
+  : path.join(__dirname, '../../.env')
+loadEnv({ path: envPath })
 
 const isDev = !app.isPackaged
 
@@ -33,27 +40,25 @@ function saveConfig(config: AppConfig): void {
   fs.writeFileSync(configPath(), JSON.stringify(config, null, 2), 'utf-8')
 }
 
-// ── Python binary resolution ────────────────────────────────────────────────
+// ── uv binary resolution ─────────────────────────────────────────────────────
 
-function resolvePython(): string {
+function resolveUv(): string {
   const candidates = [
-    'python3',
-    'python',
-    '/opt/homebrew/bin/python3',
-    '/usr/local/bin/python3',
-    '/usr/bin/python3',
+    'uv',
+    `${process.env.HOME}/.local/bin/uv`,
+    '/opt/homebrew/bin/uv',
+    '/usr/local/bin/uv',
   ]
-  // Return first one found; spawn will fail gracefully if none works
   for (const bin of candidates) {
     try {
       const { execSync } = require('child_process')
-      execSync(`${bin} --version`, { stdio: 'ignore' })
+      execSync(`"${bin}" --version`, { stdio: 'ignore', shell: true })
       return bin
     } catch {
       // try next
     }
   }
-  return 'python3'
+  return 'uv'
 }
 
 // ── IPC handlers ────────────────────────────────────────────────────────────
@@ -65,18 +70,22 @@ ipcMain.handle('config:save', (_event, config: AppConfig) => {
 })
 
 ipcMain.handle('agent:run', (_event, gemUrl: string, topic: string, apiKey: string) => {
+  const resolvedKey = apiKey || process.env.ANTHROPIC_API_KEY || process.env.LLM_API_KEY || ''
   if (agentProcess) {
     agentProcess.kill()
     agentProcess = null
   }
 
-  const pythonBin = resolvePython()
+  const uvBin = resolveUv()
   const scriptPath = app.isPackaged
     ? path.join(process.resourcesPath, 'electron/agent.py')
-    : path.join(__dirname, '../electron/agent.py')
+    : path.join(__dirname, '../../electron/agent.py')
+  const projectRoot = app.isPackaged
+    ? process.resourcesPath
+    : path.join(__dirname, '../..')
 
-  agentProcess = spawn(pythonBin, [scriptPath, gemUrl, topic], {
-    env: { ...process.env, LLM_API_KEY: apiKey },
+  agentProcess = spawn(uvBin, ['run', '--project', projectRoot, 'python', scriptPath, gemUrl, topic], {
+    env: { ...process.env, LLM_API_KEY: resolvedKey, ANTHROPIC_API_KEY: resolvedKey },
   })
 
   const sendLine = (line: string) => {
@@ -162,7 +171,7 @@ app.whenReady().then(async () => {
     mainWindow?.loadURL('http://localhost:3000')
     mainWindow?.webContents.openDevTools()
   } else {
-    mainWindow?.loadFile(path.join(__dirname, '../out/index.html'))
+    mainWindow?.loadFile(path.join(__dirname, '../../out/index.html'))
   }
 
   app.on('activate', () => {

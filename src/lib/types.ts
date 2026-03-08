@@ -1,7 +1,11 @@
+export type OutputType = 'text' | 'image' | 'video'
+
 export interface Preset {
   id: string
   name: string
   gemUrl: string
+  outputType: OutputType
+  nextPresetId: string | null
 }
 
 export type AgentStatus = 'idle' | 'running' | 'done' | 'error'

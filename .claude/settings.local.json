@@ -8,7 +8,12 @@
       "Bash(node:*)",
       "Bash(npx tsc:*)",
       "Bash(git commit:*)",
-      "Bash(pnpm dlx:*)"
+      "Bash(pnpm dlx:*)",
+      "Bash(git add:*)",
+      "Bash(lsof:*)",
+      "Bash(uv sync:*)",
+      "Bash(uv run:*)",
+      "Bash(pnpm tsc:*)"
     ]
   }
 }
