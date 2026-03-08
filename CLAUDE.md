@@ -32,3 +32,26 @@ This is a **Next.js 16 + Electron** desktop app.
 **Path alias:** `@/*` → `src/*`
 
 **Package manager:** pnpm. Electron binary approved in `pnpm-workspace.yaml` via `onlyBuiltDependencies`.
+
+## UI — shadcn/ui (PRIORITY)
+
+**Always use shadcn components first.** Do not write custom CSS or raw HTML elements when a shadcn component exists.
+
+- All 55 components are already installed in `src/components/ui/`
+- Style: `base-nova` (uses `@base-ui/react` primitives under the hood, not Radix)
+- Tailwind CSS v4 with CSS variables — use semantic tokens (`bg-background`, `text-foreground`, `text-muted-foreground`, `border-border`, etc.), never hardcode colors like `bg-zinc-950`
+- Dark mode is always on — `<html class="dark">` is set in `layout.tsx`
+- `TooltipProvider` is already wrapping the app in `layout.tsx`
+- `src/lib/utils.ts` — `cn()` utility for merging class names
+- Config: `components.json` at project root
+
+**Component rules:**
+- Inputs → `<Input>` from `@/components/ui/input`
+- Textareas → `<Textarea>` from `@/components/ui/textarea`
+- Labels → `<Label>` from `@/components/ui/label`
+- Modals/overlays → `<Dialog>` from `@/components/ui/dialog`
+- Dividers → `<Separator>` from `@/components/ui/separator`
+- Scrollable areas → `<ScrollArea>` from `@/components/ui/scroll-area`
+- Status pills → `<Badge>` from `@/components/ui/badge`
+- Icon buttons with hints → wrap in `<Tooltip>` + `<TooltipTrigger>` + `<TooltipContent>`
+- Add new components (if missing) with: `pnpm dlx shadcn@latest add <component>`
