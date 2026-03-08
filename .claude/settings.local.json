@@ -6,7 +6,9 @@
       "Bash(pkill:*)",
       "Bash(pnpm install:*)",
       "Bash(node:*)",
-      "Bash(npx tsc:*)"
+      "Bash(npx tsc:*)",
+      "Bash(git commit:*)",
+      "Bash(pnpm dlx:*)"
     ]
   }
 }
